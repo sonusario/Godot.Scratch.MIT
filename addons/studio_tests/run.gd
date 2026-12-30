@@ -22,6 +22,29 @@ func run():
 	print("PANEL ", panel.size, " STAGE ", stage.size, " VISIBLE ", panel.visible)
 	if DisplayServer.get_name() != "headless":
 		get_viewport().get_texture().get_image().save_png("/tmp/editor.png")
+	var workspace = panel.get_child(0)
+	var scout = root.get_node("Scout")
+	var start_pose = scout.transform
+	var start_stack = workspace._block_canvas.get_blocks()[0]
+	var click_point = start_stack.global_position + Vector2(30, 28)
+	var mouse := InputEventMouseMotion.new()
+	mouse.position = click_point
+	get_viewport().push_input(mouse, true)
+	await get_tree().process_frame
+	var click := InputEventMouseButton.new()
+	click.position = click_point
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	get_viewport().push_input(click, true)
+	click.pressed = false
+	get_viewport().push_input(click, true)
+	await get_tree().process_frame
+	assert(stage.preview != null)
+	assert(stage.preview.pose.origin.x > 430)
+	assert(scout.transform == start_pose)
+	workspace.request_preview(start_stack)
+	assert(stage.preview == null)
+	assert(scout.transform == start_pose)
 	stage.add_sprite()
 	await get_tree().process_frame
 	var sprite = root.get_node("Sprite")

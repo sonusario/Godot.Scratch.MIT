@@ -1,6 +1,13 @@
 @tool
 extends VBoxContainer
 
+const StackPreview = preload("res://addons/block_code/ui/stack_preview.gd")
+var preview: StackPreview
+var preview_sprite: Sprite2D
+var preview_block: Block
+var preview_status := Label.new()
+var preview_linger := 0.0
+
 var history: EditorUndoRedoManager
 var world := SubViewport.new()
 var screen := TextureRect.new()
@@ -46,16 +53,21 @@ func button(bar, caption, icon, action) -> Button:
 func _ready():
 	custom_minimum_size.x = 318 * EditorInterface.get_editor_scale()
 	add_theme_constant_override("separation", 8)
+	visibility_changed.connect(stop_stack)
 	var bar := row()
-	var run := button(bar, "Run", "Play", EditorInterface.play_current_scene)
+	var run := button(bar, "Run", "Play", run_scene)
 	run.self_modulate = Color("74edb1")
 	run.tooltip_text = "Run current scene (F6)"
 	run.draw.connect(func(): run.draw_line(Vector2(8, 7), Vector2(8, run.size.y - 6), Color.WHITE, 2))
-	button(bar, "", "Stop", EditorInterface.stop_playing_scene).self_modulate = Color("ff858d")
+	button(bar, "", "Stop", stop_all).self_modulate = Color("ff858d")
 	bar.add_spacer(false)
 	button(bar, "Stage", "Node2D", func(): select_node(root))
 	button(bar, "", "DistractionFree", toggle_focus).tooltip_text = "Toggle distraction free mode"
 	new_button = button(self, "Create a 2D stage", "Add", new_stage)
+	preview_status.hide()
+	preview_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	preview_status.add_theme_color_override("font_color", Color("8fdbff"))
+	add_child(preview_status)
 	var ratio := AspectRatioContainer.new()
 	add_child(ratio)
 	ratio.size_flags_vertical = SIZE_SHRINK_BEGIN
@@ -137,6 +149,8 @@ func select_node(node):
 func _process(delta):
 	if not is_visible_in_tree():
 		return
+	if preview:
+		update_stack(delta)
 	elapsed += delta
 	if elapsed > 0.15:
 		elapsed = 0
@@ -240,7 +254,7 @@ func stage_transform(n: Sprite2D) -> Transform2D:
 
 
 func outline():
-	if actor is Sprite2D and actor.is_visible_in_tree():
+	if not preview and actor is Sprite2D and actor.is_visible_in_tree():
 		screen.draw_set_transform_matrix(stage_transform(actor))
 		screen.draw_rect(actor.get_rect(), Color("69dcff"), false, -1)
 
@@ -248,6 +262,7 @@ func outline():
 func stage_input(event):
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
+			stop_stack()
 			for i in range(cards.item_count - 1, -1, -1):
 				var n = cards.get_item_metadata(i)
 				if not is_instance_valid(n) or not n is Sprite2D or not n.is_visible_in_tree():
@@ -465,3 +480,66 @@ func open_waveform():
 	dialog.applied.connect(func(result): change(target, "stream", result))
 	EditorInterface.popup_dialog_centered(dialog, Vector2i(740, 360))
 	return dialog
+
+
+func run_scene():
+	stop_stack()
+	EditorInterface.play_current_scene()
+
+
+func stop_all():
+	stop_stack()
+	if EditorInterface.is_playing_scene():
+		EditorInterface.stop_playing_scene()
+
+
+func preview_stack(block: Block, commands: Array):
+	var toggle_off := preview != null and preview_block == block
+	stop_stack()
+	if toggle_off or commands.is_empty():
+		return
+	refresh()
+	preview_status.show()
+	if not actor is Sprite2D or actor.get_parent() != root or actor.get_parent().get("transform") != Transform2D.IDENTITY:
+		preview_status.text = "Use Run to test this node. Stack previews support stage sprites."
+		return
+	var trial := StackPreview.new()
+	var unsupported := trial.begin(commands, actor.transform, Vector2(world.size))
+	if unsupported:
+		preview_status.text = "Use Run to test this stack with %s." % unsupported
+		return
+	preview = trial
+	preview_block = block
+	preview_sprite = actor
+	preview_linger = 0.8
+	preview_status.text = "Previewing stack   ·   Click again to stop"
+	update_stack(0)
+
+
+func update_stack(delta: float):
+	if not is_instance_valid(preview_sprite) or not is_instance_valid(preview_block) or not preview_block.is_visible_in_tree() or actor != preview_sprite:
+		stop_stack()
+		return
+	if not preview.advance(delta):
+		preview_linger -= delta
+		if preview_linger <= 0:
+			stop_stack()
+			return
+	# Render only. Inspector properties, the saved scene and undo history stay untouched.
+	RenderingServer.canvas_item_set_transform(preview_sprite.get_canvas_item(), preview.pose)
+	preview_status.text = preview.speech if preview.speech else "Previewing stack   ·   Click again to stop"
+	screen.queue_redraw()
+
+
+func stop_stack():
+	if is_instance_valid(preview_sprite):
+		RenderingServer.canvas_item_set_transform(preview_sprite.get_canvas_item(), preview_sprite.transform)
+	preview_sprite = null
+	preview_block = null
+	preview = null
+	preview_status.hide()
+	screen.queue_redraw()
+
+
+func _exit_tree():
+	stop_stack()

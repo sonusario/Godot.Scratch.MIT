@@ -107,3 +107,36 @@ func test_ready_clone_does_not_retrigger_start():
 	await get_tree().process_frame
 	assert_eq(container.get_child_count(), 2)
 	assert_true(container.get_child(1).has_meta("_studio_clone"))
+
+
+func preview_for(commands: Array):
+	var data := BlockScriptSerialization.new("Sprite2D")
+	data.block_serialization_trees.append(Stack.new(Data.new("ready", commands)))
+	data.initialize()
+	var preview = preload("res://addons/block_code/ui/stack_preview.gd").new()
+	var reason = preview.begin(data.generate_ast_list().array[0].ast.root.children, Transform2D.IDENTITY, Vector2(200, 100))
+	return [preview, reason]
+
+
+func test_stack_preview_glide_repeat_and_say():
+	var result = preview_for(
+		[Data.new("glide", [], {"time": 2.0, "x": 100.0, "y": 50.0}), Data.new("for", [Data.new("steps", [], {"steps": 10.0})], {"number": 2}), Data.new("say", [], {"words": "Hi", "time": 1.0})]
+	)
+	var preview = result[0]
+	assert_eq(result[1], "")
+	assert_true(preview.advance(0))
+	assert_true(preview.advance(1))
+	assert_eq(preview.pose.origin, Vector2(50, 25))
+	assert_true(preview.advance(1))
+	assert_eq(preview.pose.origin, Vector2(110, 50))
+	assert_true(preview.advance(0.1))
+	assert_eq(preview.pose.origin, Vector2(120, 50))
+	assert_eq(preview.speech, "Hi")
+	assert_false(preview.advance(1))
+	assert_eq(preview.speech, "")
+
+
+func test_preview_refuses_script_before_moving():
+	var result = preview_for([Data.new("steps", [], {"steps": 5.0}), Data.new("forever", [Data.new("gd_statement", [], {"line": "print(name)"})])])
+	assert_eq(result[1], "gd_statement")
+	assert_true(result[0].stack.is_empty())

@@ -1,6 +1,10 @@
 @tool
 extends Control
 
+signal preview_requested(block: Block, commands: Array)
+var pressed_stack: Block
+var press_position: Vector2
+
 signal script_window_requested(script: String)
 
 const BlockCanvas = preload("res://addons/block_code/ui/block_canvas/block_canvas.gd")
@@ -185,11 +189,16 @@ func _input(event):
 		var mouse_event: InputEventMouseButton = event as InputEventMouseButton
 		if mouse_event.button_index == MOUSE_BUTTON_LEFT:
 			if mouse_event.pressed:
+				pressed_stack = stack_under_pointer()
+				press_position = event.position
 				# Release focus
 				var focused_node := get_viewport().gui_get_focus_owner()
 				if focused_node:
 					focused_node.release_focus()
 			else:
+				if not _drag_manager.drag and is_instance_valid(pressed_stack) and press_position.distance_to(event.position) < 5 and stack_under_pointer() == pressed_stack:
+					request_preview(pressed_stack)
+				pressed_stack = null
 				_drag_manager.drag_ended()
 
 	if event is InputEventKey:
@@ -310,3 +319,28 @@ func _delete_variables(variables_to_delete: Array):
 	undo_redo.commit_action()
 
 	_picker.reload_blocks()
+
+
+func stack_under_pointer() -> Block:
+	var node = get_viewport().gui_get_hovered_control()
+	if not node or not _block_canvas.is_ancestor_of(node):
+		return null
+	while node and node != _block_canvas._window:
+		if node is LineEdit or node is BaseButton or node is TextEdit or node is ParameterBlock:
+			return null
+		if node is Block and node.get_parent() == _block_canvas._window:
+			return node
+		node = node.get_parent()
+	return null
+
+
+func request_preview(block: Block):
+	var commands := []
+	if block is EntryBlock:
+		commands.assign(_block_canvas.build_ast(block).children)
+	else:
+		var current := block
+		while current:
+			commands.append(_block_canvas.build_ast(current))
+			current = current.bottom_snap.get_snapped_block() if current.bottom_snap else null
+	preview_requested.emit(block, commands)

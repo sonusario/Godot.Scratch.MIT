@@ -42,6 +42,7 @@ func _enter_tree():
 	studio.add_child(main_panel)
 	var stage = preload("res://addons/block_code/ui/stage.gd").new()
 	stage.history = get_undo_redo()
+	main_panel.preview_requested.connect(stage.preview_stack)
 	studio.add_child(stage)
 	EditorInterface.get_editor_main_screen().add_child(studio)
 	block_inspector_plugin = BlockInspectorPlugin.new()
