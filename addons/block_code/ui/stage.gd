@@ -12,7 +12,9 @@ var costume: Button
 var paint_button: Button
 var wardrobe := OptionButton.new()
 var audio := AudioStreamPlayer.new()
+const Waveform = preload("res://addons/block_code/ui/waveform.gd")
 var listen: Button
+var edit_sound: Button
 var duplicate_button: Button
 var new_button: Button
 var last_costumes := []
@@ -84,6 +86,7 @@ func _ready():
 	add_child(wardrobe)
 	add_child(audio)
 	listen = button(self, "Preview sound", "Play", preview_sound)
+	edit_sound = button(self, "Edit waveform", "Edit", open_waveform)
 	audio.finished.connect(func(): listen.text = "Preview sound")
 	for pair in [["X", "Y"], ["Size %", "Angle"]]:
 		bar = row()
@@ -159,6 +162,9 @@ func refresh():
 			bar.visible = root != null
 	duplicate_button.disabled = not actor is Sprite2D
 	listen.visible = actor is AudioStreamPlayer and actor.stream != null
+	edit_sound.visible = listen.visible
+	edit_sound.disabled = not listen.visible or not Waveform.supported(actor.stream)
+	edit_sound.tooltip_text = "Editing requires uncompressed 8-bit or 16-bit WAV audio" if edit_sound.disabled else "Select, trim, reverse or fade a WAV clip"
 	if audio.playing and (not listen.visible or audio.stream != actor.stream):
 		audio.stop()
 		listen.text = "Preview sound"
@@ -448,3 +454,14 @@ func create_stage(path: String, dialog: EditorFileDialog):
 		EditorInterface.get_resource_filesystem().update_file(path)
 		EditorInterface.open_scene_from_path(path)
 		EditorInterface.set_main_screen_editor("Blocks")
+
+
+func open_waveform():
+	audio.stop()
+	listen.text = "Preview sound"
+	var target := actor
+	var dialog := Waveform.new()
+	dialog.setup(target.stream)
+	dialog.applied.connect(func(result): change(target, "stream", result))
+	EditorInterface.popup_dialog_centered(dialog, Vector2i(740, 360))
+	return dialog

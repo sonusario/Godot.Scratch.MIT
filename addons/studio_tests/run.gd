@@ -71,6 +71,25 @@ func run():
 	assert(not panel.visible)
 	EditorInterface.set_main_screen_editor("Blocks")
 	assert(panel.visible)
+	var sound_node := AudioStreamPlayer.new()
+	sound_node.name = "TestSound"
+	var original := AudioStreamWAV.new()
+	original.format = AudioStreamWAV.FORMAT_8_BITS
+	original.data = PackedByteArray([1, 2, 3, 4])
+	sound_node.stream = original
+	stage.attach(sound_node, root)
+	stage.refresh()
+	assert(not stage.edit_sound.disabled)
+	var wave = stage.open_waveform()
+	await get_tree().process_frame
+	wave.edit("Reverse")
+	wave.apply_edit()
+	await get_tree().process_frame
+	assert(sound_node.stream.data == PackedByteArray([4, 3, 2, 1]))
+	undo.undo()
+	assert(sound_node.stream == original)
+	undo.redo()
+	assert(original.data == PackedByteArray([1, 2, 3, 4]))
 	var packed := PackedScene.new()
 	assert(packed.pack(root) == OK)
 	assert(ResourceSaver.save(packed, "user://roundtrip.tscn") == OK)
@@ -79,6 +98,7 @@ func run():
 	assert(restored.get_node("Sprite").get_meta("costumes").size() == 2)
 	assert("position +=" in restored.get_node("Sprite2/BlockCode").block_script.generated_script)
 	assert(restored.get_node("Sprite").texture.get_image().get_pixel(60, 60).a == 1.0)
+	assert(restored.get_node("TestSound").stream.data == PackedByteArray([4, 3, 2, 1]))
 	restored.free()
 	stage.select_node(root)
 	for i in 8:
