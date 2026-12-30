@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/block_code/code_generation/block_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = &"edge_bounce"
+target_node_class = "Node2D"
+category = "Transform | Position"
+type = 2
+variant_type = 0
+display_template = "if on edge, bounce"
+code_template = "BlockStageRuntime.bounce(self)"
+defaults = {}

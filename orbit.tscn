@@ -1,0 +1,134 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://twilight.tscn" id="1_jjtuh"]
+[ext_resource type="Texture2D" path="res://addons/block_code/ui/robot.svg" id="2_qg2x8"]
+[ext_resource type="Script" path="res://addons/block_code/block_code_node/block_code.gd" id="3_3d14r"]
+[ext_resource type="Script" path="res://addons/block_code/serialization/block_serialization_tree.gd" id="4_8bsr0"]
+[ext_resource type="Script" path="res://addons/block_code/serialization/block_serialization.gd" id="5_b4r0n"]
+[ext_resource type="Script" path="res://addons/block_code/serialization/block_script_serialization.gd" id="6_mjhqj"]
+[ext_resource type="Script" path="res://addons/block_code/code_generation/variable_definition.gd" id="7_geem1"]
+
+[sub_resource type="Gradient" id="Gradient_ytu5j"]
+offsets = PackedFloat32Array(0, 0.62, 1)
+colors = PackedColorArray(0.08235294, 0.07450981, 0.25490198, 1, 0.40784314, 0.3019608, 0.6313726, 1, 0.972549, 0.654902, 0.68235296, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_6fw4j"]
+gradient = SubResource("Gradient_ytu5j")
+width = 1152
+height = 648
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Resource" id="Resource_oeodx"]
+script = ExtResource("5_b4r0n")
+name = &"go_xy"
+arguments = {
+"x": 430.0,
+"y": 310.0
+}
+
+[sub_resource type="Resource" id="Resource_lpldd"]
+script = ExtResource("5_b4r0n")
+name = &"steps"
+arguments = {
+"steps": 3.0
+}
+
+[sub_resource type="Resource" id="Resource_s4csu"]
+script = ExtResource("5_b4r0n")
+name = &"edge_bounce"
+
+[sub_resource type="Resource" id="Resource_jv6kn"]
+script = ExtResource("5_b4r0n")
+name = &"forever"
+children = [SubResource("Resource_lpldd"), SubResource("Resource_s4csu")]
+
+[sub_resource type="Resource" id="Resource_cxfqn"]
+script = ExtResource("5_b4r0n")
+name = &"ready"
+children = [SubResource("Resource_oeodx"), SubResource("Resource_jv6kn")]
+
+[sub_resource type="Resource" id="Resource_xwl88"]
+script = ExtResource("4_8bsr0")
+root = SubResource("Resource_cxfqn")
+canvas_position = Vector2(28, 28)
+
+[sub_resource type="Resource" id="Resource_cenbl"]
+script = ExtResource("5_b4r0n")
+name = &"turn"
+arguments = {
+"angle": 30.0
+}
+
+[sub_resource type="Resource" id="Resource_n7qwj"]
+script = ExtResource("5_b4r0n")
+name = &"when_key"
+children = [SubResource("Resource_cenbl")]
+arguments = {
+"key": "Space"
+}
+
+[sub_resource type="Resource" id="Resource_undco"]
+script = ExtResource("4_8bsr0")
+root = SubResource("Resource_n7qwj")
+canvas_position = Vector2(28, 308)
+
+[sub_resource type="Resource" id="Resource_n6ym3"]
+script = ExtResource("5_b4r0n")
+name = &"say"
+arguments = {
+"time": 1.5,
+"words": "Hello!"
+}
+
+[sub_resource type="Resource" id="Resource_8ens4"]
+script = ExtResource("5_b4r0n")
+name = &"when_clicked"
+children = [SubResource("Resource_n6ym3")]
+
+[sub_resource type="Resource" id="Resource_d4cru"]
+script = ExtResource("4_8bsr0")
+root = SubResource("Resource_8ens4")
+canvas_position = Vector2(28, 450)
+
+[sub_resource type="Resource" id="Resource_p026j"]
+script = ExtResource("6_mjhqj")
+script_inherits = "Sprite2D"
+block_serialization_trees = Array[ExtResource("4_8bsr0")]([SubResource("Resource_xwl88"), SubResource("Resource_undco"), SubResource("Resource_d4cru")])
+generated_script = "extends Sprite2D
+
+
+func _ready():
+	position = Vector2(430.0, 310.0)
+	while is_inside_tree():
+		await get_tree().process_frame
+		position += Vector2.RIGHT.rotated(rotation) * 3.0
+		BlockStageRuntime.bounce(self)
+
+func _studio_input(event):
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == OS.find_keycode_from_string('Space'):
+		_stage_stack_2()
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and is_visible_in_tree() and get_rect().has_point(get_local_mouse_position()):
+		_stage_stack_3()
+
+func _stage_stack_2():
+	rotation_degrees += 30.0
+
+func _stage_stack_3():
+	await BlockStageRuntime.say(self, 'Hello!', 1.5)
+
+"
+
+[node name="Orbit" type="Node2D" unique_id=421478950]
+
+[node name="Twilight" type="Sprite2D" parent="." unique_id=1962429121 instance=ExtResource("1_jjtuh")]
+z_index = -110
+texture = SubResource("GradientTexture2D_6fw4j")
+centered = false
+
+[node name="Scout" type="Sprite2D" parent="." unique_id=1315115642]
+position = Vector2(430, 310)
+texture = ExtResource("2_qg2x8")
+
+[node name="BlockCode" type="Node" parent="Scout" unique_id=447207867]
+script = ExtResource("3_3d14r")
+block_script = SubResource("Resource_p026j")

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/block_code/code_generation/block_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = &"costume"
+target_node_class = "Sprite2D"
+category = "Graphics | Visibility"
+type = 2
+variant_type = 0
+display_template = "switch costume to {path: STRING}"
+code_template = "texture = load({path})"
+defaults = {"path": "res://addons/block_code/ui/robot.svg"}

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/block_code/code_generation/block_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = &"receive"
+target_node_class = ""
+category = "Lifecycle"
+type = 1
+variant_type = 0
+display_template = "when I receive {message: STRING}"
+code_template = "func _studio_receive(message):"
+defaults = {"message": "start"}

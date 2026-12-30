@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/block_code/code_generation/block_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = &"gd_statement"
+target_node_class = ""
+category = "Communication | Methods"
+type = 2
+variant_type = 0
+display_template = "GDScript {line: STRING}"
+code_template = "{{line}}"
+defaults = {"line": "print(name)"}
+is_advanced = true

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/block_code/code_generation/block_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = &"broadcast"
+target_node_class = ""
+category = "Communication | Methods"
+type = 2
+variant_type = 0
+display_template = "broadcast {message: STRING}"
+code_template = "get_tree().call_group(&\"_studio_receivers\", &\"_studio_receive\", {message})"
+defaults = {"message": "start"}

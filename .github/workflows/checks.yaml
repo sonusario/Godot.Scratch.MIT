@@ -1,0 +1,25 @@
+name: Godot tests and packages
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: chickensoft-games/setup-godot@v2.3.2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - run: bash scripts/test-studio.sh
+      - run: bash scripts/package.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Blocks-Studio
+          path: dist/*.zip

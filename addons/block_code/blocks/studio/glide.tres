@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/block_code/code_generation/block_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = &"glide"
+target_node_class = "Node2D"
+category = "Transform | Position"
+type = 2
+variant_type = 0
+display_template = "glide {time: FLOAT} s to x {x: FLOAT} y {y: FLOAT}"
+code_template = "await create_tween().tween_property(self, \"position\", Vector2({x}, {y}), maxf(0.0, {time})).finished"
+defaults = {"time": 1.0, "x": 300.0, "y": 150.0}

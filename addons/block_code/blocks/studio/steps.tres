@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/block_code/code_generation/block_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = &"steps"
+target_node_class = "Node2D"
+category = "Transform | Position"
+type = 2
+variant_type = 0
+display_template = "move {steps: FLOAT} steps"
+code_template = "position += Vector2.RIGHT.rotated(rotation) * {steps}"
+defaults = {"steps": 10.0}

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/block_code/code_generation/block_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+name = &"touching"
+target_node_class = "Sprite2D"
+category = "Input"
+type = 3
+variant_type = 1
+display_template = "touching {path: STRING}?"
+code_template = "BlockStageRuntime.touching(self, get_node_or_null({path}))"
+defaults = {"path": "../Sprite2"}
